@@ -5,9 +5,19 @@ import android.content.Context
 object Prefs {
     private fun sp(c: Context) = c.getSharedPreferences("otm_calls", Context.MODE_PRIVATE)
 
+    /** Accepts just a domain (app.example.com) and stores it as https://app.example.com */
+    fun normalize(v: String): String {
+        val t = v.trim().trimEnd('/')
+        if (t.isEmpty()) return ""
+        return if (t.contains("://")) t else "https://$t"
+    }
+
+    /** Domain without the scheme, for showing in the settings form. */
+    fun show(v: String): String = v.removePrefix("https://").removePrefix("http://")
+
     fun url(c: Context): String = sp(c).getString("url", "") ?: ""
     fun portal(c: Context): String = sp(c).getString("portal", "") ?: ""
-    fun savePortal(c: Context, v: String) = sp(c).edit().putString("portal", v.trim().trimEnd('/')).apply()
+    fun savePortal(c: Context, v: String) = sp(c).edit().putString("portal", normalize(v)).apply()
     fun key(c: Context): String = sp(c).getString("key", "") ?: ""
     fun lastDate(c: Context): Long = sp(c).getLong("last_date", 0L)
     fun status(c: Context): String = sp(c).getString("status", "Not synced yet") ?: ""
@@ -15,7 +25,7 @@ object Prefs {
 
     fun saveLogin(c: Context, url: String, key: String) {
         val e = sp(c).edit()
-        e.putString("url", url.trim().trimEnd('/')).putString("key", key.trim())
+        e.putString("url", normalize(url)).putString("key", key.trim())
         // only calls made from now on are sent (older personal history is never uploaded)
         if (sp(c).getLong("last_date", 0L) == 0L) e.putLong("last_date", System.currentTimeMillis())
         e.apply()
