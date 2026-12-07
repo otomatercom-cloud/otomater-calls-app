@@ -26,7 +26,7 @@ class NoticeService : Service() {
         nm.createNotificationChannel(NotificationChannel("svc", "Call Center running", NotificationManager.IMPORTANCE_MIN))
         nm.createNotificationChannel(NotificationChannel("lead", "New leads & follow-ups", NotificationManager.IMPORTANCE_HIGH))
         val fg = Notification.Builder(this, "svc").setSmallIcon(android.R.drawable.sym_action_call)
-            .setContentTitle("Otomater Calls").setContentText("Listening for new leads").build()
+            .setContentTitle("OTOCRM").setContentText("Listening for new leads").build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, fg, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(1, fg)
         if (!running) { running = true; thread { loop(nm) } }
         return START_STICKY

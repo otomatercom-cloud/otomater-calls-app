@@ -1,4 +1,4 @@
-# Otomater Calls (Android)
+# OTOCRM (Android) - formerly Otomater Calls
 
 Sends company-phone calls (+ recordings) of lead numbers to Odoo `custom_leads_19`.
 

@@ -39,7 +39,7 @@ class MainActivity : Activity() {
         fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; setOnClickListener { f() } }
 
         box.addView(TextView(this).apply {
-            text = "Otomater Calls"
+            text = "OTOCRM"
             textSize = 22f
         })
         box.addView(TextView(this).apply {
