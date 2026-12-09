@@ -5,13 +5,13 @@ plugins {
 
 android {
     namespace = "com.otomater.calls"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.otomater.calls"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 8
-        versionName = "1.7"
+        targetSdk = 36
+        versionCode = 9
+        versionName = "1.8"
     }
     signingConfigs {
         create("release") {
