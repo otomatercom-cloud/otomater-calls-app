@@ -5,16 +5,30 @@ plugins {
 
 android {
     namespace = "com.otomater.calls"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "com.otomater.calls"
         minSdk = 29
-        targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        targetSdk = 35
+        versionCode = 8
+        versionName = "1.7"
+    }
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("KEYSTORE_FILE")
+            if (ks != null && File(ks).exists()) {
+                storeFile = File(ks)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            if (System.getenv("KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
