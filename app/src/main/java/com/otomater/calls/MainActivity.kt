@@ -203,7 +203,7 @@ class MainActivity : Activity() {
     }
 
     private fun askPermissions() {
-        val p = mutableListOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE, Manifest.permission.POST_NOTIFICATIONS)
+        val p = mutableListOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE, Manifest.permission.POST_NOTIFICATIONS)
         p += if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
         else Manifest.permission.READ_EXTERNAL_STORAGE
         requestPermissions(p.toTypedArray(), 1)
