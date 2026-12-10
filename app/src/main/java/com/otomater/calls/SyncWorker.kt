@@ -152,7 +152,7 @@ class SyncWorker(private val ctx: Context, params: WorkerParameters) : Worker(ct
             val names = ArrayList<String>()
             try {
                 c.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.RELATIVE_PATH),
+                    arrayOf(MediaStore.Audio.Media.DISPLAY_NAME, audioPathCol()),
                     "${MediaStore.Audio.Media.DATE_ADDED} BETWEEN ? AND ?",
                     arrayOf((t - 60).toString(), (t + p.getLong("duration") + 900).toString()), null)?.use { cur ->
                     while (cur.moveToNext() && names.size < 3) names.add((cur.getString(1) ?: "") + (cur.getString(0) ?: ""))
@@ -161,6 +161,11 @@ class SyncWorker(private val ctx: Context, params: WorkerParameters) : Worker(ct
             val af = if (android.os.Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) " [All files access OFF - press 1]" else ""
             return af + "\n${pending.length()} recording(s) waiting. Audio near call: " + (if (names.isEmpty()) "none found" else names.joinToString(" | "))
         }
+
+        /** RELATIVE_PATH exists only on Android 10+; older phones give the full file path in DATA. */
+        @Suppress("DEPRECATION")
+        private fun audioPathCol(): String =
+            if (android.os.Build.VERSION.SDK_INT >= 29) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA
 
         // ── recordings ────────────────────────────────────────────────────────
         private fun sendRecordings(c: Context, base: String, key: String): Int {
@@ -226,7 +231,7 @@ class SyncWorker(private val ctx: Context, params: WorkerParameters) : Worker(ct
             val from = time / 1000 - 30
             val to = time / 1000 + durSec + 900
             val cols = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DATE_ADDED,
-                MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.RELATIVE_PATH)
+                MediaStore.Audio.Media.DISPLAY_NAME, audioPathCol())
             var bestId: Long? = null
             var bestScore = Long.MAX_VALUE
             c.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols,
