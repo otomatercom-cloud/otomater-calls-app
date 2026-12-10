@@ -7,7 +7,8 @@ object Prefs {
 
     /** Accepts just a domain (app.example.com) and stores it as https://app.example.com */
     fun normalize(v: String): String {
-        val t = v.trim().trimEnd('/')
+        // a domain has no spaces: "app.example com" (typo) becomes app.example.com
+        val t = v.trim().replace(Regex("\\s+"), ".").trimEnd('/')
         if (t.isEmpty()) return ""
         return if (t.contains("://")) t else "https://$t"
     }
