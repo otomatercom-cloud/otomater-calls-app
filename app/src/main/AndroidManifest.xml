@@ -29,7 +29,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".WebActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".WebActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden" />
 
         <service android:name=".NoticeService" android:exported="false" android:foregroundServiceType="dataSync" />
 

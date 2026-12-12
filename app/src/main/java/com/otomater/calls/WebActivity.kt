@@ -25,7 +25,34 @@ class WebActivity : Activity() {
         super.onCreate(savedInstanceState)
         try { startForegroundService(Intent(this, NoticeService::class.java)) } catch (_: Exception) { }
         web = WebView(this)
-        setContentView(web)
+        // Android 15+ draws apps edge-to-edge: keep the page below the status bar and above the nav bar / keyboard
+        val navy = android.graphics.Color.parseColor("#07122F")
+        val spacer = android.view.View(this).apply { setBackgroundColor(navy) }
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(android.graphics.Color.WHITE)
+            addView(spacer, android.widget.LinearLayout.LayoutParams(-1, 0))
+            addView(web, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        root.setOnApplyWindowInsetsListener { v, ins ->
+            val top: Int; val bottom: Int
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val bars = ins.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                val ime = ins.getInsets(android.view.WindowInsets.Type.ime())
+                top = bars.top; bottom = maxOf(bars.bottom, ime.bottom)
+            } else {
+                @Suppress("DEPRECATION") run { top = ins.systemWindowInsetTop; bottom = ins.systemWindowInsetBottom }
+            }
+            spacer.layoutParams = spacer.layoutParams.apply { height = top }
+            v.setPadding(0, 0, 0, bottom)
+            ins
+        }
+        setContentView(root)
+        window.statusBarColor = navy
+        window.navigationBarColor = android.graphics.Color.WHITE
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
