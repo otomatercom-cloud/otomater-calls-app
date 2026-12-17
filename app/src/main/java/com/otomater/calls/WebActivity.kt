@@ -21,8 +21,52 @@ class WebActivity : Activity() {
     private lateinit var pill: android.widget.TextView
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val tickHealth = object : Runnable {
-        override fun run() { refreshPill(); ui.postDelayed(this, 5_000) }
+        override fun run() {
+            refreshPill()
+            if (showingError && ++errTicks % 3 == 0 && online()) reloadPortal()   // self-heal every ~15 s
+            ui.postDelayed(this, 5_000)
+        }
     }
+    private var showingError = false
+    private var errTicks = 0
+
+    private fun online(): Boolean {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        return caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+
+    private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    /** Instead of the browser's dead-end page: say what is wrong and offer Retry / Settings. */
+    private fun showError(code: Int, desc: String) {
+        showingError = true; errTicks = 0
+        val base = Prefs.portal(this)
+        val dns = desc.contains("NAME_NOT_RESOLVED") || code == -2
+        val hint = when {
+            !online() -> "No internet on this phone. Turn on Wi-Fi or mobile data."
+            dns -> "The address could not be found. Check the spelling of the address below, or your internet."
+            else -> "The server could not be reached right now."
+        }
+        val html = """<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>
+<body style='font-family:sans-serif;background:#F5F7FB;margin:0;padding:28px 22px;color:#0F172A'>
+<div style='font-size:42px'>&#128246;</div>
+<h2 style='margin:8px 0'>Can't open Call Center</h2>
+<p style='color:#475569;line-height:1.5'>${esc(hint)}</p>
+<p style='background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;word-break:break-all'><b>${esc(base)}</b><br><span style='color:#94A3B8;font-size:12px'>${esc(desc)}</span></p>
+<button onclick="OtmApp.retry()" style='width:100%;padding:14px;border:0;border-radius:10px;background:#0F3570;color:#fff;font-size:16px;font-weight:bold;margin-top:6px'>Retry</button>
+<button onclick="OtmApp.openSettings()" style='width:100%;padding:14px;border:1px solid #0F3570;border-radius:10px;background:#fff;color:#0F3570;font-size:16px;font-weight:bold;margin-top:10px'>Change address / Settings</button>
+<p style='color:#94A3B8;font-size:12px;margin-top:18px'>This page retries by itself when the internet is back.</p>
+</body></html>"""
+        web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+    }
+
+    private fun reloadPortal() {
+        val base = Prefs.portal(this)
+        if (base.startsWith("https://")) { showingError = false; web.loadUrl("$base/callcenter") }
+        else startActivity(Intent(this, MainActivity::class.java).putExtra("settings", true))
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun refreshPill() {
@@ -121,6 +165,15 @@ class WebActivity : Activity() {
         web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(Bridge(), "OtmApp")
         web.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceError) {
+                if (r.isForMainFrame) showError(e.errorCode, e.description?.toString() ?: "")
+            }
+            override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceResponse) {
+                if (r.isForMainFrame && e.statusCode in 502..504) showError(e.statusCode, "Server answered ${e.statusCode}")
+            }
+            override fun onPageFinished(v: WebView, url: String?) {
+                if (url != null && url.startsWith("https://")) showingError = false
+            }
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 val u = r.url
                 return when (u.scheme) {
@@ -142,6 +195,8 @@ class WebActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface fun isApp() = true
+
+        @JavascriptInterface fun retry() { runOnUiThread { reloadPortal() } }
 
         /** Opens the chat in the officer's own WhatsApp (or WhatsApp Business) with the text prefilled. */
         @JavascriptInterface fun openWhatsApp(number: String, text: String) {
