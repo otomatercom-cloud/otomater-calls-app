@@ -48,7 +48,7 @@ class NoticeService : Service() {
                     pollCommands(nm, base, key)                       // every 6 s: calls started from Odoo
                     if (tick % 5 == 0) pollNotices(nm, sp, base, key)  // every 30 s
                 }
-            } catch (_: Exception) { /* offline: try again */ }
+            } catch (_: Exception) { Prefs.setPoll(this, 0) /* offline: try again */ }
             tick++
             try { Thread.sleep(6_000) } catch (_: InterruptedException) { return }
         }
@@ -79,6 +79,7 @@ class NoticeService : Service() {
     /** Calls the officer started with the Call button in Odoo: start them on this phone. */
     private fun pollCommands(nm: NotificationManager, base: String, key: String) {
         val con = conn(base, key, "/otm/mobile/commands")
+        Prefs.setPoll(this, con.responseCode)
         if (con.responseCode == 200) {
             val items = JSONObject(con.inputStream.bufferedReader().readText()).getJSONArray("items")
             for (i in 0 until items.length()) {

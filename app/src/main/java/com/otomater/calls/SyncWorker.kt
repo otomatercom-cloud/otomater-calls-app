@@ -84,6 +84,7 @@ class SyncWorker(private val ctx: Context, params: WorkerParameters) : Worker(ct
             val stamp = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date())
             val full = "$stamp - $msg"
             Prefs.setStatus(c, full)
+            Prefs.setSyncResult(c, failed)
             return SyncOutcome(full, failed)
         }
 

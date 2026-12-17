@@ -18,6 +18,41 @@ import org.json.JSONObject
 /** The EduOS Call Center (Next.js) inside this app, plus a small bridge to the phone's dialler and call log. */
 class WebActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var pill: android.widget.TextView
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tickHealth = object : Runnable {
+        override fun run() { refreshPill(); ui.postDelayed(this, 5_000) }
+    }
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun refreshPill() {
+        val r = Health.report(this)
+        val (color, text) = when (r.level) {
+            Health.GREEN -> "#16A34A" to "\u25CF Connected"
+            Health.AMBER -> "#D97706" to "\u25CF Check"
+            else -> "#DC2626" to "\u25CF Offline"
+        }
+        pill.text = text
+        pill.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(android.graphics.Color.parseColor(color)); cornerRadius = dp(14).toFloat()
+        }
+    }
+
+    private fun showHealth() {
+        val r = Health.report(this)
+        val msg = r.checks.joinToString("\n\n") {
+            (when (it.level) { Health.GREEN -> "\u2705 "; Health.AMBER -> "\u26A0\uFE0F "; else -> "\u274C " }) + it.title + "\n" + it.detail
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Phone status").setMessage(msg)
+            .setPositiveButton("Sync now") { _, _ ->
+                Thread { SyncWorker.runSyncResult(this); runOnUiThread { refreshPill() } }.start()
+            }
+            .setNeutralButton("Settings") { _, _ -> startActivity(Intent(this, MainActivity::class.java).putExtra("settings", true)) }
+            .setNegativeButton("Close", null).show()
+    }
+
+    override fun onResume() { super.onResume(); tickHealth.run() }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tickHealth) }
     private val host get() = Uri.parse(Prefs.portal(this)).host
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -28,10 +63,30 @@ class WebActivity : Activity() {
         // Android 15+ draws apps edge-to-edge: keep the page below the status bar and above the nav bar / keyboard
         val navy = android.graphics.Color.parseColor("#07122F")
         val spacer = android.view.View(this).apply { setBackgroundColor(navy) }
+        // slim bar under the status bar: app name on the left, phone health pill on the right (green = all working)
+        val barTitle = android.widget.TextView(this).apply {
+            text = "OTOCRM"; setTextColor(android.graphics.Color.WHITE); textSize = 13f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        pill = android.widget.TextView(this).apply {
+            textSize = 12f; setTextColor(android.graphics.Color.WHITE); gravity = android.view.Gravity.CENTER
+            setPadding(dp(12), dp(3), dp(12), dp(3))
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setOnClickListener { showHealth() }
+        }
+        val bar = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setBackgroundColor(navy)
+            setPadding(dp(14), 0, dp(10), 0)
+            addView(barTitle, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pill, android.widget.LinearLayout.LayoutParams(-2, -2))
+        }
         val root = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setBackgroundColor(android.graphics.Color.WHITE)
             addView(spacer, android.widget.LinearLayout.LayoutParams(-1, 0))
+            addView(bar, android.widget.LinearLayout.LayoutParams(-1, dp(34)))
             addView(web, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         }
         root.setOnApplyWindowInsetsListener { v, ins ->
