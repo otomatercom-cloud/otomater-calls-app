@@ -73,6 +73,15 @@ object Health {
             else -> Check(GREEN, "Sync", "Working - last sync ${ago(Prefs.syncOkAt(c))}")
         }
 
+        // 4) recordings the phone never saved (older than 10 min and still not found)
+        var notFound = 0
+        for (i in 0 until waiting.length()) {
+            val t = waiting.getJSONObject(i).optLong("time", 0L)
+            if (t > 0 && now - t > 10 * 60_000) notFound++
+        }
+        if (notFound > 0) list += Check(AMBER, "Recording files",
+            "$notFound call(s): recording file NOT found on this phone. Turn ON call recording in the Phone app (Settings > Call recording > Record all calls)")
+
         val level = if (list.any { it.level == RED }) RED else if (list.any { it.level == AMBER }) AMBER else GREEN
         return Report(level, list)
     }

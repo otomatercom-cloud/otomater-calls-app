@@ -160,7 +160,9 @@ class SyncWorker(private val ctx: Context, params: WorkerParameters) : Worker(ct
                 }
             } catch (e: Exception) { }
             val af = if (android.os.Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) " [All files access OFF - press 1]" else ""
-            return af + "\n${pending.length()} recording(s) waiting. Audio near call: " + (if (names.isEmpty()) "none found" else names.joinToString(" | "))
+            val old = (System.currentTimeMillis() - p.getLong("time")) > 10 * 60_000
+            val warn = if (names.isEmpty() && old) "\nRECORDING NOT FOUND on this phone. Turn ON call recording in the Phone app (Settings > Call recording)." else ""
+            return af + "\n${pending.length()} recording(s) waiting. Audio near call: " + (if (names.isEmpty()) "none found" else names.joinToString(" | ")) + warn
         }
 
         /** RELATIVE_PATH exists only on Android 10+; older phones give the full file path in DATA. */
